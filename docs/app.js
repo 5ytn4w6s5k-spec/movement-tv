@@ -63,20 +63,21 @@ const card=(e,name,sub,w)=>{const [t,n]=rxOf(e,w);const inner=`<div class="thumb
 /* ---- One exercise: name and sets on top, video on the left, how it looks on the right, a line of cues below ---- */
 const dot=t=>t?String(t).trim().replace(/[.\s]*$/,"."):"";
 const isCore=e=>/\/c5c97a27\?/.test(e.url||"");
+const startLine=(e,cls)=>e.st?`<p class="${cls}"><b class="st">Start</b> ${esc(dot(e.st))}</p>`:"";
 const cueText=(e,note)=>{const d=e.do||e.how||"";return (d?esc(dot(d)):"")+(e.dont?` <b>${esc(dot(e.dont))}</b>`:"")||esc(dot(note))};
 function exBlock(i,n){
   const e=L.x[i[0]], lab=i[3]||String(n), core=isCore(e), pic=e.sk&&opt.sketch?opt.sketch(e.sk):"", noVid=!e.url||!/md=/.test(e.url);
   const day=core&&/Day (\d+)$/.exec(e.n), mv=day&&S.CF?list((S.CF.ex[day[1]-1]||{}).mv).map(m=>m.n):[];
   const say=core?`<div class="say"><p><b>One follow-along video.</b> ${day?"Open it and move with him. The timer is in the video.":"Watch this once before day 1."}</p>${mv.length?`<p>${esc(mv.join(", "))}.</p>`:e.do?`<p>${esc(dot(e.do))}</p>`:""}</div>`
-    :`<div class="say"><p>${esc(dot(e.do||e.how||i[2]||"Watch the video, then move slowly with it"))}</p>${e.dont?`<p><b>${esc(dot(e.dont))}</b></p>`:""}</div>`;
+    :`<div class="say">${startLine(e,"")}<p>${esc(dot(e.do||e.how||i[2]||"Watch the video, then move slowly with it"))}</p>${e.dont?`<p><b>${esc(dot(e.dont))}</b></p>`:""}</div>`;
   const words=core?"":cueText(e,i[2]);
   // moves without a coach video put the sketch where the video would be
   const left=noVid&&pic?`<img src="${esc(pic)}" alt="" width="640" height="360" loading="lazy" decoding="async">`:tile(e);
   const showPic=pic&&!noVid&&!core;
   const vid=`<div class="thumb">${left}${noVid?"":'<i class="go" aria-hidden="true"></i>'}</div>`;
-  const data=`data-t="${esc(e.n)}" data-rx="${esc(i[1])}" data-n="${esc((e.do?dot(e.do)+" "+dot(e.dont):e.how||i[2]||"").trim())}"`;
+  const data=`data-t="${esc(e.n)}" data-rx="${esc(i[1])}" data-n="${esc(((e.st?"Start: "+dot(e.st)+" ":"")+(e.do?dot(e.do)+" "+dot(e.dont):e.how||i[2]||"")).trim())}"`;
   const small=[i[2]&&!core&&(e.do||e.how||showPic)?dot(i[2]):"",e.easier&&e.own?"Easier: "+dot(e.easier):"",e.sub?"No rings: "+dot(e.sub):""].filter(Boolean);
-  return `<article class="mv"><h3>${esc(lab)}. ${esc(e.n)}: <span class="rx">${i[4]?"goal ":""}${esc(i[1])}</span></h3><div class="two">${e.url?`<a class="card" ${ext(e.url)} ${data} aria-label="${noVid?"Open":"Play"} ${esc(e.n)}">${vid}</a>`:`<div class="card" ${data}${tv?" data-still":""}>${vid}</div>`}${showPic?`<div class="fig"><img src="${esc(pic)}" alt="How ${esc(e.n)} looks, step by step" width="640" height="360" loading="lazy" decoding="async"></div>`:say}</div>${showPic&&words?`<p class="cue">${words}</p>`:""}${small.length?`<p class="tiny">${esc(small.join(" "))}</p>`:""}</article>`;
+  return `<article class="mv"><h3>${esc(lab)}. ${esc(e.n)}: <span class="rx">${i[4]?"goal ":""}${esc(i[1])}</span></h3><div class="two">${e.url?`<a class="card" ${ext(e.url)} ${data} aria-label="${noVid?"Open":"Play"} ${esc(e.n)}">${vid}</a>`:`<div class="card" ${data}${tv?" data-still":""}>${vid}</div>`}${showPic?`<div class="fig"><img src="${esc(pic)}" alt="How ${esc(e.n)} looks, step by step" width="640" height="360" loading="lazy" decoding="async"></div>`:say}</div>${showPic?startLine(e,"cue"):""}${showPic&&words?`<p class="cue">${words}</p>`:""}${small.length?`<p class="tiny">${esc(small.join(" "))}</p>`:""}</article>`;
 }
 const grid=(cards,cls="ex")=>`<div class="grid ${cls}">${cards}</div>`;
 const secHead=(t,r)=>`<div class="sh"><h2>${esc(t)}</h2>${r||""}</div>`;
