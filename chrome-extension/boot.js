@@ -11,7 +11,7 @@
   if (!html) { html = document.createElement('html'); document.appendChild(html); }
   html.innerHTML =
     '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
-    '<title>Movement Skool</title></head>' +
+    '<title>Move Well</title></head>' +
     '<body><div id="player" aria-hidden="true"></div>' +
     '<div id="stage"><div id="screen"></div><div id="toast" role="status"></div></div></body>';
 

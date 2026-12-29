@@ -48,13 +48,13 @@ import java.util.Map;
 public class MainActivity extends Activity {
 
     /** Bump when this Java shell changes in a way the screens need to know about. */
-    static final int SHELL_VERSION = 2;
+    static final int SHELL_VERSION = 3;
 
     private static final String ORIGIN = "https://www.skool.com";
     private static final String HOST = "www.skool.com";
     private static final String APP_PREFIX = "/__tvapp/";
     private static final String APP_URL = ORIGIN + APP_PREFIX + "index.html";
-    private static final int BACKGROUND = 0xFFF8F7F5;
+    private static final int BACKGROUND = 0xFFFFFFFF;
 
     private static final String REPO = "5ytn4w6s5k-spec/movement-tv";
     private static final String WEB_PATH = "app/src/main/assets/web/";
@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
         splash = new ImageView(this);
         splash.setImageResource(R.drawable.splash);
         splash.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        splash.setBackgroundColor(0xFF000000);
+        splash.setBackgroundColor(0xFFE8D2B2);
         root.addView(splash, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
         root.postDelayed(new Runnable() {
