@@ -4,7 +4,7 @@
   var GROUP = 'movement';
   // Shown on the home screen. Raised with every change, so we can always tell
   // which version the TV is actually running.
-  var APP_VERSION = 19;
+  var APP_VERSION = 20;
   // Raise this when the Android shell changes in a way that needs a reinstall.
   var SHELL_LATEST = 3;
   var W = 1920;
@@ -99,7 +99,7 @@
     m = link.match(/vimeo\.com\/(?:video\/)?(\d+)(?:\/([0-9a-f]{6,}))?/);
     if (m) {
       var h = m[2] || ((link.match(/[?&]h=([0-9a-f]+)/) || [])[1]) || '';
-      return { kind: 'vimeo', id: m[1], hash: h, start: start };
+      return { kind: 'vimeo', id: m[1], hash: h, start: 0 };
     }
     return { kind: 'link', url: link, start: start };
   }

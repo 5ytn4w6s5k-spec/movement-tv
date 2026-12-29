@@ -353,7 +353,7 @@ return {
 
   /* ---- pictures and videos ---- */
   function mid(u) { var m = /[?&]md=([0-9a-f]{12})/.exec(u || ''); return m ? m[1] : ''; }
-  function vid(u) { var v = data.V && data.V[mid(u)]; if (!v) return null; v = v.split(','); return { k: v[0], id: v[1], h: v[2], s: +v[3] || 0 }; }
+  function vid(u) { var v = data.V && data.V[mid(u)]; if (!v) return null; v = v.split(','); return { k: v[0], id: v[1], h: v[2], s: v[0] === 'y' ? +v[3] || 0 : 0 }; }
   function img(e) {
     var k = String(e.img);
     if (k.indexOf('dr_') === 0) return 'art/' + k.slice(3) + '.webp';
