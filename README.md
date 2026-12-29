@@ -24,6 +24,10 @@ The app opens on two choices: Move Well and Movement Skool. Move Well is one pla
 
 Link each screen once with a 10 character code. After that, finishing a workout on one screen finishes it on all of them. The plan and progress are private and are not in this repo; only linked screens can read them. Videos still load from Skool with your own sign-in.
 
+## On a Mac or phone
+
+`docs/` is the hosted Move Well app. Open its link, link it once, and install it from the browser. It holds only the screens; the plan and progress stay private.
+
 ## On a laptop (Chrome)
 
 The `chrome-extension/` folder is the same app as a Chrome extension. Each release includes `MovementSkool-Chrome.zip`; see `chrome-extension/README.md` to install it.

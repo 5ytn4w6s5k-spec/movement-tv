@@ -4,7 +4,7 @@
   var GROUP = 'movement';
   // Shown on the home screen. Raised with every change, so we can always tell
   // which version the TV is actually running.
-  var APP_VERSION = 16;
+  var APP_VERSION = 17;
   // Raise this when the Android shell changes in a way that needs a reinstall.
   var SHELL_LATEST = 3;
   var W = 1920;
@@ -135,7 +135,7 @@
       if (!node || node.unitType !== 'module') return null;
       var md = node.metadata || {};
       if (md.hasAccess === 0) return null;
-      var v = parseVideo(md.videoLink);
+      var v = parseVideo(md.videoLink) || (md.videoId ? { kind: 'skool', path: '/' + GROUP + '/classroom/' + cname + '?md=' + node.id } : null);
       if (!v) { extraTotal++; if (md.completed) extraDone++; return null; }
       return {
         id: cname + ':' + node.name,
@@ -153,7 +153,7 @@
     }
     function flush() {
       if (!loose.length) return;
-      sections.push(section(cname + ':extra' + sections.length, loose.length === 1 ? loose[0].title : 'Extras', loose));
+      sections.push(section(cname + ':extra' + sections.length, loose.length === 1 ? loose[0].title : sections.length ? 'Extras' : 'All lessons', loose));
       loose = [];
     }
 
@@ -595,6 +595,8 @@
 
   var actions = {
     play: function (el) {
+      var pc = findCourse(el.getAttribute('data-c')), ps = findSection(pc, el.getAttribute('data-s')), pl = ps && ps.lessons[+el.getAttribute('data-i') || 0];
+      if (pl && pl.video && pl.video.kind === 'skool') { openLesson(pl.video.path); return; }
       go('player', { c: el.getAttribute('data-c'), s: el.getAttribute('data-s'), i: parseInt(el.getAttribute('data-i'), 10) || 0 });
     },
     movewell: function () {
@@ -902,7 +904,7 @@ function viewToday(arg){
   if(pick<0&&st.n>=K.length&&!doneToday())
     return `<h1>You finished the plan.</h1><p class="lead">All ${K.length} workouts are behind you.</p><p class="note"><a class="btn solid" href="#today/${K.length}">See the last one</a> <a class="btn" href="#extras">Pick something to work on</a></p>`;
   const i=pick>=0&&pick<K.length?pick:curIdx(), P=planAt(i), quick=P.secs.slice(0,3).reduce((a,s)=>a+s.m,0);
-  let h=dayPager(i)+`<div class="head"><div><p class="kicker">${esc(whenTxt(i))}</p><h1>${esc(P.type)}</h1><p class="lead">Workout ${i+1} of ${K.length}. Stage ${P.stage}: ${esc(sName(P.stage))}, week ${P.week}.</p></div><div class="total"><b>${P.total}</b><span>minutes</span></div></div>`;
+  let h=dayPager(i)+`<div class="head"><div><p class="kicker">${esc(whenTxt(i))}</p><h1>${esc(P.type)}</h1><p class="lead">Workout ${i+1} of ${K.length}. Stage ${P.stage}: ${esc(sName(P.stage))}, week ${P.week}.</p></div><div class="total"><b>${P.total}</b><span>minutes</span></div></div>${opt.top||""}`;
   if(i<st.n&&i===curIdx()&&st.n<K.length)h+=`<div class="panel note nextup"><p><b>Done for today.</b> Next is ${esc(planAt(st.n).type.toLowerCase())}, ${planAt(st.n).total} minutes. It comes up tomorrow.</p><a class="btn" href="#today/${st.n+1}">Open it now</a></div>`;
   else if(i>st.n)h+=`<div class="panel note"><p><b>Not up yet.</b> This one comes after you finish the ${i-st.n===1?"workout":i-st.n+" workouts"} before it.</p></div>`;
   h+=`<ol class="run note">${P.secs.map((s,i)=>`<li><a href="#s${i+1}" data-jump="s${i+1}"><b>${i+1}</b><span>${esc(s.t)}</span><small>${s.m} min</small></a></li>`).join("")}</ol>`;
@@ -1169,7 +1171,7 @@ return {
     var k = String(e.img);
     if (k.indexOf('dr_') === 0) return MWB.pics[k.slice(3)] ? 'data:image/webp;base64,' + MWB.pics[k.slice(3)] : '';
     var l = mwImgs[k] && byMid(mwImgs[k]);
-    return l ? l.thumb : '';
+    return l && l.thumb ? l.thumb : mwData.T && mwData.T[k] ? 'data:image/jpeg;base64,' + mwData.T[k] : '';
   }
 
   /* ---------- the same place on every screen ---------- */
@@ -1301,7 +1303,8 @@ return {
   window.addEventListener('resize', mwFit);
 
   // A lesson: play it here, with the other lessons on the page queued after it.
-  function mwLessons() { return Array.prototype.filter.call(mwFrame.contentDocument.querySelectorAll('a[href*="md="]'), function (a) { var l = byMid(mdOf(a)); return l && l.video; }); }
+  function mwLessons() { return Array.prototype.filter.call(mwFrame.contentDocument.querySelectorAll('a[href*="md="]'), function (a) { var l = byMid(mdOf(a)); return l && l.video && l.video.kind !== 'skool'; }); }
+  function openLesson(path) { if (nativeApp && nativeApp.openSkool) nativeApp.openSkool(path); else window.open('https://www.skool.com' + path, '_blank', 'noopener'); }
   function mdOf(a) { return (/[?&]md=([\w-]+)/.exec(a.getAttribute('href')) || [])[1]; }
   function mwLesson(a, href) {
     if (href.indexOf('md=') < 0) {
@@ -1310,7 +1313,13 @@ return {
       return;
     }
     var all = mwLessons(), at = all.indexOf(a);
-    if (at < 0) { toast('That lesson isn\u2019t showing in your Skool account'); return; }
+    // Core Functions videos live on Skool itself, so they open on Skool's own page.
+    if (at < 0) {
+      var u = /^https:\/\/www\.skool\.com(\/movement\/classroom\/[\w-]+\?md=[\w-]+)$/.exec(href);
+      if (!u) return;
+      openLesson(u[1]);
+      return;
+    }
     go('player', { i: at, mw: all.map(function (x) {
       var l = byMid(mdOf(x)), h = x.querySelector('h4'), rx = x.querySelector('.rx'), tip = rx && rx.nextElementSibling, sec = x.closest('.sec,.stage'), sh = sec && sec.querySelector('h2');
       return { id: l.id, mid: l.mid, title: h ? h.textContent.replace(/^[A-Z]\d?\. /, '') : l.title, video: l.video, ms: l.ms, plan: true, dose: rx ? rx.textContent : '', tip: tip ? tip.textContent : '', where: sh ? sh.textContent : '' };
