@@ -128,21 +128,6 @@ body.is-playing #player { display: block; }
 #mw { position: fixed; top: 0; left: 0; border: 0; background: #FFFFFF; visibility: hidden; transform-origin: 0 0; z-index: 3; }
 body.is-mw #mw { visibility: visible; }
 
-/* ---------- linking a screen ---------- */
-
-.lk { position: absolute; left: 112px; right: 112px; top: 150px; display: grid; grid-template-columns: 640px 1fr; gap: 110px; }
-.kicker { font-size: 30px; font-weight: 700; color: var(--green); }
-.lk h1 { font-size: 88px; line-height: 1.05; font-weight: 800; letter-spacing: -3px; margin: 14px 0 34px; }
-.lk p { font-size: 34px; line-height: 1.5; color: var(--muted); margin: 0 0 50px; }
-.cells { display: grid; grid-template-columns: repeat(10, 1fr); gap: 12px; }
-.cells i { height: 104px; border-radius: 16px; background: #F6F1E9; font: 800 56px/104px 'Manrope', sans-serif; text-align: center; }
-.cells i.on { box-shadow: inset 0 0 0 4px var(--green); }
-.kbs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 14px; margin-top: 44px; }
-.kb { height: 104px; border-radius: 18px; border: 2px solid var(--border); box-sizing: border-box; font-size: 42px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-.kb.del { font-size: 25px; }
-.kb.is-f { background: var(--focus); border-color: var(--focus); color: #FFFFFF; }
-.lk-m { font-size: 32px; font-weight: 700; color: var(--green); margin-top: 34px; min-height: 44px; }
-
 /* ---------- home: all programs ---------- */
 
 .home-grid { position: absolute; top: 120px; left: 0; right: 0; bottom: 0; }
@@ -193,7 +178,8 @@ body.is-mw #mw { visibility: visible; }
   position: relative;
   transition: transform 0.12s ease;
 }
-.tile.wide { width: 544px; }
+.tile.wide { width: 430px; }
+.grp-l:empty { display: none; }
 .tile .dn { font-size: 76px; font-weight: 800; line-height: 1; white-space: nowrap; overflow: hidden; }
 .tile .dd { font-size: 30px; font-weight: 400; color: var(--muted); margin-right: 10px; }
 .tile .nm { font-size: 36px; font-weight: 700; line-height: 1.08; height: 78px; overflow: hidden; }

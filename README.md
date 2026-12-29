@@ -22,7 +22,7 @@ A Fire TV app for The Movement Skool. It signs in to Skool once, then shows ever
 
 The app opens on two choices: Move Well and Movement Skool. Move Well is one plan made of lessons from the programs, and it looks the same on the TV, the laptop and the web page because they all run the same screens. The next workout comes up only when the last one is marked done.
 
-Link each screen once with a 10 character code. After that, finishing a workout on one screen finishes it on all of them. The plan and progress are private and are not in this repo; only linked screens can read them. Videos still load from Skool with your own sign-in.
+A screen connects by itself from your own Skool sign-in, with nothing to type. After that, finishing a workout on one screen finishes it on all of them. The plan and progress are private and are not in this repo; only linked screens can read them. Videos still load from Skool with your own sign-in.
 
 ## On a Mac or phone
 

@@ -9,8 +9,8 @@ android {
     compileSdk 34
 
     defaultConfig {
-        // New ID so Fire TV treats this as a fresh app (it keeps showing the old picture otherwise).
-        applicationId 'app.movewell.tv'
+        // Same ID as the app already on the TV, so installing updates it in place.
+        applicationId 'app.movementskool.tv'
         minSdk 22
         targetSdk 34
         versionCode buildNumber

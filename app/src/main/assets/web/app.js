@@ -4,7 +4,7 @@
   var GROUP = 'movement';
   // Shown on the home screen. Raised with every change, so we can always tell
   // which version the TV is actually running.
-  var APP_VERSION = 17;
+  var APP_VERSION = 18;
   // Raise this when the Android shell changes in a way that needs a reinstall.
   var SHELL_LATEST = 3;
   var W = 1920;
@@ -179,6 +179,7 @@
       var pp = (home && home.props && home.props.pageProps) || {};
       if (!pp.self) throw new AppError('signin');
       if (!Array.isArray(pp.allCourses)) throw new AppError('format', 'no course list');
+      autoLink(pp.self);
       var g = (pp.currentGroup && pp.currentGroup.metadata) || {};
       var list = pp.allCourses.filter(function (c) { return c && c.name && c.metadata && c.metadata.hasAccess !== 0; });
       var courses = new Array(list.length);
@@ -595,17 +596,14 @@
 
   var actions = {
     play: function (el) {
-      var pc = findCourse(el.getAttribute('data-c')), ps = findSection(pc, el.getAttribute('data-s')), pl = ps && ps.lessons[+el.getAttribute('data-i') || 0];
-      if (pl && pl.video && pl.video.kind === 'skool') { openLesson(pl.video.path); return; }
       go('player', { c: el.getAttribute('data-c'), s: el.getAttribute('data-s'), i: parseInt(el.getAttribute('data-i'), 10) || 0 });
     },
     movewell: function () {
-      if (!mwLink) { codeIn = ''; go('link'); return; }
+      if (!mwLink) { if (linkState !== 'ok' && !linkTry) { linkState = 'wait'; autoLink(); } go('link'); return; }
       openPlan().then(function () { go('mw'); }, function () { toast('Couldn\u2019t open the plan. Try again'); });
     },
     programs: function () { go('programs'); },
-    codekey: function (el) { addCode(el.getAttribute('data-c')); },
-    codedel: function () { codeIn = codeIn.slice(0, -1); if ($('cells')) $('cells').innerHTML = cells(); },
+    again: function () { linkState = 'wait'; autoLink(); render(); },
     course: function (el) { go('program', { c: el.getAttribute('data-c') }); },
     section: function (el) { go('day', { c: el.getAttribute('data-c'), s: el.getAttribute('data-s') }); },
     refresh: function () { refresh(true); },
@@ -1090,7 +1088,6 @@ return {
 }
 
   var DB = window.__mwdb || 'https://move-well-121a6-default-rtdb.firebaseio.com/';
-  var CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   var mwLink = load('link', null);
   if (!mwLink || !/^[0-9a-f]{48}$/.test(mwLink.h)) mwLink = null;
   // n = first unfinished workout, log = workout number -> date finished, at = when it last changed.
@@ -1303,7 +1300,7 @@ return {
   window.addEventListener('resize', mwFit);
 
   // A lesson: play it here, with the other lessons on the page queued after it.
-  function mwLessons() { return Array.prototype.filter.call(mwFrame.contentDocument.querySelectorAll('a[href*="md="]'), function (a) { var l = byMid(mdOf(a)); return l && l.video && l.video.kind !== 'skool'; }); }
+  function mwLessons() { return Array.prototype.filter.call(mwFrame.contentDocument.querySelectorAll('a[href*="md="]'), function (a) { var l = byMid(mdOf(a)); return l && l.video; }); }
   function openLesson(path) { if (nativeApp && nativeApp.openSkool) nativeApp.openSkool(path); else window.open('https://www.skool.com' + path, '_blank', 'noopener'); }
   function mdOf(a) { return (/[?&]md=([\w-]+)/.exec(a.getAttribute('href')) || [])[1]; }
   function mwLesson(a, href) {
@@ -1313,7 +1310,7 @@ return {
       return;
     }
     var all = mwLessons(), at = all.indexOf(a);
-    // Core Functions videos live on Skool itself, so they open on Skool's own page.
+    // A lesson with no video, only text: show Skool's own page.
     if (at < 0) {
       var u = /^https:\/\/www\.skool\.com(\/movement\/classroom\/[\w-]+\?md=[\w-]+)$/.exec(href);
       if (!u) return;
@@ -1441,54 +1438,47 @@ return {
     if (el) mwSet(el, true);
   }
 
-  /* ---------- linking a screen ---------- */
+  /* ---------- connecting by itself ---------- */
 
-  var codeIn = '';
-  screens.link = {
-    html: function () {
-      var keys = CODE_CHARS.split('').map(function (c, i) { return '<div class="kb" data-f' + (i === 0 ? ' data-default' : '') + ' data-key="k' + c + '" data-act="codekey" data-c="' + c + '">' + c + '</div>'; }).join('');
-      return '<div class="lk"><div class="lk-l"><div class="kicker">One time on each screen</div><h1>Link Move Well</h1>' +
-        '<p>Type the link code from the top of your Move Well page. After that, every screen shows the same workout, and finishing it on one finishes it on all of them.</p>' +
-        '<div class="lk-a">' + '<div class="btn" data-f data-key="lkback" data-act="goback">Back</div></div></div>' +
-        '<div class="lk-r"><div class="cells" id="cells">' + cells() + '</div><div class="kbs">' + keys +
-        '<div class="kb del" data-f data-key="kdel" data-act="codedel">Delete</div></div><div class="lk-m" id="lk-m" role="status"></div></div></div>';
-    },
-    key: function (k) { if (k === 'back' && codeIn && window.__lkKey === 8) { actions.codedel(); return true; } return false; }
-  };
-  function cells() { var o = ''; for (var i = 0; i < 10; i++) o += '<i' + (i === codeIn.length ? ' class="on"' : '') + '>' + esc(codeIn.charAt(i)) + '</i>'; return o; }
-  function codeSay(t) { if ($('lk-m')) $('lk-m').textContent = t; }
-  function addCode(t) {
-    if (codeIn.length >= 10) return;
-    String(t).toUpperCase().split('').forEach(function (c) { if (codeIn.length < 10 && CODE_CHARS.indexOf(c) >= 0) codeIn += c; });
-    if ($('cells')) $('cells').innerHTML = cells();
-    if (codeIn.length === 10) tryCode(); else codeSay('');
-  }
-  function tryCode() {
-    codeSay('Checking\u2026');
-    var c = codeIn;
-    dbCall('pair/' + c).then(function (v) {
-      if (typeof v !== 'string' || !/^[0-9a-f]{112}$/.test(v)) { var x = new Error('code'); x.bad = true; throw x; }
-      mwLink = { h: v.slice(0, 48) };
-      return openPlan().then(function () { save('link', mwLink); return sync(true); });
-    }).then(function () {
-      codeIn = '';
-      var cur = current();
-      if (cur && cur.name === 'link') go('mw', {}, true);
-      toast('Linked');
-    }, function (e) {
-      codeIn = '';
-      mwLink = load('link', null);
-      if ($('cells')) $('cells').innerHTML = cells();
-      codeSay(e && e.bad ? 'That code didn\u2019t match. Try it again' : 'Couldn\u2019t reach the link service. Check the internet and try again');
+  // Your own Skool sign-in is what connects a screen: nothing to type. The address of your
+  // plan is worked out from private parts of your account that other members can't see.
+  var linkState = mwLink ? 'ok' : 'wait', linkTry = null, skoolSelf = null;
+  function selfKey(s) {
+    var md = (s && s.metadata) || {}, mm = (s && s.member && s.member.metadata) || {}, v = mm.survey, sub = window.crypto && window.crypto.subtle;
+    if (!sub || !s.id || !md.aflCode || !v) return Promise.resolve(null);
+    return sub.digest('SHA-256', new TextEncoder().encode('mw2|' + s.id + '|' + md.aflCode + '|' + (typeof v === 'string' ? v : JSON.stringify(v)))).then(function (b) {
+      return btoa(String.fromCharCode.apply(null, new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').slice(0, 10);
     });
   }
-  document.addEventListener('keydown', function (e) {
-    window.__lkKey = e.keyCode;
-    var c = current();
-    if (!c || c.name !== 'link' || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key && e.key.length === 1 && /[a-z0-9]/i.test(e.key)) { e.preventDefault(); addCode(e.key); }
-  }, true);
-  document.addEventListener('paste', function (e) { var c = current(); if (c && c.name === 'link' && e.clipboardData) { codeIn = ''; addCode(e.clipboardData.getData('text')); } });
+  function autoLink(self) {
+    if (self) skoolSelf = self;
+    if (!skoolSelf || linkTry) return linkTry || Promise.resolve();
+    var had = !!mwLink;
+    linkTry = selfKey(skoolSelf).then(function (k) {
+      if (!k) { if (!mwLink) linkState = 'none'; return; }
+      return dbCall('pair/' + k).then(function (v) {
+        var ok = typeof v === 'string' && /^[0-9a-f]{112}$/.test(v);
+        // A screen that is already connected keeps the door open for your next one.
+        if (mwLink) { if (!ok) return dbCall('pair/' + k, 'PUT', mwLink.h + new Array(65).join('0')); return; }
+        if (!ok) { linkState = 'none'; return; }
+        mwLink = { h: v.slice(0, 48) };
+        return openPlan().then(function () { save('link', mwLink); linkState = 'ok'; return sync(true); });
+      });
+    }).catch(function () { if (!had) { mwLink = load('link', null); if (!mwLink) linkState = 'off'; } }).then(function () {
+      linkTry = null;
+      var c = current();
+      if (!had && c && (c.name === 'home' || c.name === 'link')) { if (c.name === 'link' && mwLink) go('mw', {}, true); else render(); }
+    });
+    return linkTry;
+  }
+  screens.link = {
+    html: function () {
+      var off = linkState === 'off', none = linkState === 'none';
+      return '<div class="msg"><h1>' + (off ? 'Can\u2019t reach your plan' : none ? 'No plan on this account' : 'Opening Move Well') + '</h1><p>' +
+        (off ? 'Check that this screen is on the internet, then try again.' : none ? 'This screen is signed in to a Skool account that has no Move Well plan. Movement Skool still works.' : 'Finding your workout. This takes a few seconds the first time.') + '</p>' +
+        '<div class="actions">' + (off || none ? '<div class="btn primary" data-f data-default data-key="again" data-act="again">Try again</div>' : '') + '<div class="btn" data-f data-key="lkback" data-act="goback">Back</div></div></div>';
+    }
+  };
 
   function useManrope(d, w) {
     try {
@@ -1502,7 +1492,7 @@ return {
     valid: function () { return !!(catalog && catalog.courses && catalog.courses.length); },
     html: function () {
       var t = mwApp ? mwApp.today() : null, a, b;
-      if (!mwLink) { a = 'Link this screen to start'; b = 'You only do this once'; }
+      if (!mwLink) { a = linkState === 'off' ? 'No internet connection' : linkState === 'none' ? 'No plan on this account' : 'Opening your plan'; b = '\u00a0'; }
       else if (!t) { a = 'Opening your plan'; b = '\u00a0'; }
       else if (t.over) { a = 'You finished the plan'; b = t.of + ' workouts done'; }
       else { a = t.done ? 'Done for today' : t.type + ', ' + t.total + ' min'; b = 'Workout ' + (t.i + 1) + ' of ' + t.of; }
@@ -1614,6 +1604,9 @@ return {
 
   function destroyFrame() {
     clearInterval(P.listenTimer);
+    clearInterval(P.skTimer);
+    if (P.sk) { try { P.sk.pause(); } catch (e) { /* already gone */ } }
+    P.sk = null;
     if (P.iframe && P.iframe.parentNode) P.iframe.parentNode.removeChild(P.iframe);
     P.iframe = null;
     playerEl.innerHTML = '';
@@ -1648,7 +1641,7 @@ return {
     $('pl-where').textContent = c.title + (sectionName(s) ? ', ' + sectionName(s) : '');
     $('pl-now').textContent = l.title;
     $('pl-of').textContent = 'Exercise ' + (p.i + 1) + ' of ' + s.lessons.length;
-    $('pl-notes').textContent = l.dose ? l.dose + '   ' + l.tip : (notesFor(l) || []).filter(function (t) { return t.indexOf('[img]') !== 0; }).join('   ');
+    $('pl-notes').textContent = l.dose ? l.dose + (l.tip ? '. ' + l.tip : '') : (notesFor(l) || []).filter(function (t) { return t.indexOf('[img]') !== 0; }).join('   ');
     $('pl-state').textContent = 'Loading';
     $('pl-okhint').textContent = 'Pause';
     updateTime();
@@ -1656,7 +1649,7 @@ return {
     touch(c);
 
     destroyFrame();
-    if (v.kind !== 'youtube' && v.kind !== 'vimeo') { playerError(); return; }
+    if (v.kind !== 'youtube' && v.kind !== 'vimeo' && v.kind !== 'skool') { playerError(); return; }
 
     var f = document.createElement('iframe');
     f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
@@ -1670,6 +1663,10 @@ return {
         disablekb: 1, fs: 0, modestbranding: 1, cc_load_policy: 0, origin: window.location.origin,
         start: v.start || 0
       });
+    } else if (v.kind === 'skool') {
+      P.kind = 'skool';
+      P.origin = window.location.origin;
+      f.src = v.path;
     } else {
       P.kind = 'vimeo';
       P.origin = 'https://player.vimeo.com';
@@ -1681,6 +1678,52 @@ return {
     f.onload = function () { if (P.iframe === f && P.kind === 'youtube') ytHandshake(); };
     playerEl.appendChild(f);
     P.iframe = f;
+    if (v.kind === 'skool') skoolPlayer(f);
+  }
+
+  // Core Functions videos are hosted by Skool. This shows Skool's own lesson page with your
+  // sign-in, starts its player, and fills the screen with it.
+  var SK_CSS = 'html,body{overflow:hidden!important;background:#000!important}body *{visibility:hidden!important}' +
+    '.mwv{visibility:visible!important;position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;border-radius:0!important;z-index:2147483000!important;background:#000!important;--controls:none}' +
+    '.mwa{transform:none!important;filter:none!important;contain:none!important;overflow:visible!important;will-change:auto!important;perspective:none!important;backdrop-filter:none!important;clip-path:none!important}';
+  function deepVideo(root, n) {
+    var v = root.querySelector('video');
+    if (v || n > 5) return v;
+    var all = root.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) if (all[i].shadowRoot) { v = deepVideo(all[i].shadowRoot, n + 1); if (v) return v; }
+    return null;
+  }
+  function skoolPlayer(f) {
+    var began = Date.now(), pressed = 0;
+    clearInterval(P.skTimer);
+    P.skTimer = setInterval(function () {
+      if (P.iframe !== f) { clearInterval(P.skTimer); return; }
+      var d = null;
+      try { d = f.contentDocument; } catch (e) { d = null; }
+      var v = d && d.body ? deepVideo(d, 0) : null;
+      if (!v) {
+        if (Date.now() - began > 45000) { clearInterval(P.skTimer); playerError(); return; }
+        var b = d && d.querySelector && d.querySelector('.skool-mux-attachment svg, .skool-mux-attachment img');
+        if (b && Date.now() - pressed > 4000) { pressed = Date.now(); b.dispatchEvent(new f.contentWindow.MouseEvent('click', { bubbles: true, cancelable: true, view: f.contentWindow })); }
+        return;
+      }
+      var host = v, up;
+      while (host.getRootNode() !== d && host.getRootNode().host) host = host.getRootNode().host;
+      if (!host.classList.contains('mwv')) {
+        if (!d.getElementById('mwcss')) { var st = d.createElement('style'); st.id = 'mwcss'; st.textContent = SK_CSS; d.head.appendChild(st); }
+        host.classList.add('mwv');
+        for (up = host.parentNode; up && up !== d.body; up = up.parentNode) if (up.classList) up.classList.add('mwa');
+      }
+      if (P.sk === v) return;
+      P.sk = v;
+      v.addEventListener('timeupdate', function () { if (P.sk !== v) return; P.t = v.currentTime; ensureStart(); if (v.duration) P.d = v.duration; updateTime(); });
+      v.addEventListener('playing', function () { if (P.sk === v) setPlaying(true); });
+      v.addEventListener('pause', function () { if (P.sk === v && !v.ended) setPlaying(false); });
+      v.addEventListener('ended', function () { if (P.sk === v) onEnded(); });
+      v.addEventListener('error', function () { if (P.sk === v) playerError(); });
+      if (!v.paused) setPlaying(true);
+      else if (v.play) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () { if (P.sk === v) setPlaying(false); }); }
+    }, 400);
   }
 
   // YouTube's embed listens for JSON strings; Vimeo's player takes plain objects.
@@ -1750,7 +1793,8 @@ return {
     P.startFixed = true;
     var start = P.lesson.video.start || 0;
     if (Math.abs(P.t - start) > 3) {
-      if (P.kind === 'youtube') ytCmd('seekTo', [start, true]);
+      if (P.kind === 'skool') { if (P.sk) P.sk.currentTime = start; }
+      else if (P.kind === 'youtube') ytCmd('seekTo', [start, true]);
       else if (P.kind === 'vimeo') post({ method: 'setCurrentTime', value: start });
       P.t = start;
       updateTime();
@@ -1793,6 +1837,7 @@ return {
   }
 
   function togglePlay() {
+    if (P.kind === 'skool') { if (!P.sk) return; if (P.sk.paused) P.sk.play(); else P.sk.pause(); return; }
     if (P.kind === 'youtube') ytCmd(P.playing ? 'pauseVideo' : 'playVideo');
     else if (P.kind === 'vimeo') post({ method: P.playing ? 'pause' : 'play' });
     setPlaying(!P.playing);
@@ -1801,7 +1846,8 @@ return {
   function seekBy(delta) {
     var t = Math.max(0, P.t + delta);
     if (P.d) t = Math.min(t, Math.max(0, P.d - 1));
-    if (P.kind === 'youtube') ytCmd('seekTo', [t, true]);
+    if (P.kind === 'skool') { if (P.sk) P.sk.currentTime = t; }
+    else if (P.kind === 'youtube') ytCmd('seekTo', [t, true]);
     else if (P.kind === 'vimeo') post({ method: 'setCurrentTime', value: t });
     P.t = t;
     updateTime();

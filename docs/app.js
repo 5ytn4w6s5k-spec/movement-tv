@@ -273,7 +273,7 @@ return {
 /* The hosted Move Well app: same screens, same place as the TV. */
 (function () {
   'use strict';
-  var DB = 'https://move-well-121a6-default-rtdb.firebaseio.com/', CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  var DB = 'https://move-well-121a6-default-rtdb.firebaseio.com/';
   var $ = function (id) { return document.getElementById(id); };
   function load(k) { try { return JSON.parse(localStorage.getItem('mw.' + k)); } catch (e) { return null; } }
   function save(k, v) { try { localStorage.setItem('mw.' + k, JSON.stringify(v)); } catch (e) { /* full or blocked */ } }
@@ -358,7 +358,14 @@ return {
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('play').hidden) shut(); });
   window.addEventListener('hashchange', shut);
   document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('#main a[href*="md="]'); if (!a || !vid(a.getAttribute('href')) || e.metaKey || e.ctrlKey) return;
+    var a = e.target.closest && e.target.closest('#main a[href*="md="]'); if (!a || e.metaKey || e.ctrlKey) return;
+    if (!vid(a.getAttribute('href'))) {
+      // Skool only plays its own videos on skool.com: open the lesson in its own window over the app.
+      if (window.innerWidth < 760) return;
+      e.preventDefault(); var W = Math.min(1180, window.outerWidth), H = Math.min(820, window.outerHeight);
+      window.open(a.href, '_blank', 'popup=yes,noopener,width=' + W + ',height=' + H + ',left=' + Math.round(window.screenX + (window.outerWidth - W) / 2) + ',top=' + Math.round(window.screenY + (window.outerHeight - H) / 2));
+      return;
+    }
     e.preventDefault(); var all = cards();
     list = all.map(function (x) { var h = x.querySelector('h4'), r = x.querySelector('.rx'), n = r && r.nextElementSibling; return { u: x.getAttribute('href'), t: h ? h.textContent : x.title, rx: r ? r.textContent : '', n: n ? n.textContent : '' }; });
     show(all.indexOf(a));
@@ -380,17 +387,17 @@ return {
   setInterval(tick, 20000); document.addEventListener('visibilitychange', tick); window.addEventListener('focus', tick); window.addEventListener('online', tick);
   function ask(msg) { $('top').hidden = true; $('main').innerHTML = ''; $('link').hidden = false; $('lm').textContent = msg || ''; }
   function link(code) {
-    $('lm').textContent = 'Checking\u2026';
+    $('link').hidden = false; $('lm').textContent = 'Opening your plan\u2026';
     return call('pair/' + code).then(function (v) {
       if (typeof v !== 'string' || !/^[0-9a-f]{112}$/.test(v)) throw { bad: 1 };
       home = v.slice(0, 48); return fetchPlan();
-    }).then(function () { save('home', home); return sync(true); }).then(start, function (e) { home = null; ask(e && e.bad ? 'That code didn\u2019t match. Try it again.' : 'Couldn\u2019t connect. Check the internet and try again.'); });
+    }).then(function () { save('home', home); return sync(true); }).then(start, function (e) { home = null; ask(e && e.bad ? 'That link is no longer good. Open the newest one.' : 'Couldn\u2019t connect. Check the internet and try again.'); });
   }
-  $('lf').onsubmit = function (e) {
-    e.preventDefault(); var c = $('lc').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (c.length !== 10 || c.split('').some(function (x) { return CHARS.indexOf(x) < 0; })) { $('lm').textContent = 'The code is 10 letters and numbers.'; return; }
-    link(c);
-  };
+  // Offer the real app: Chrome hands this over when it can be installed.
+  var inst = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); inst = e; $('ins').hidden = false; });
+  window.addEventListener('appinstalled', function () { inst = null; $('ins').hidden = true; });
+  $('ins').onclick = function () { if (inst) { inst.prompt(); inst = null; $('ins').hidden = true; } };
   // A setup link carries the code once. On an iPhone it stays in the address, so the Home Screen icon links itself.
   var m = /^#link=([A-Z0-9]{10})$/.exec(location.hash), solo = window.navigator.standalone === true, ios = 'standalone' in window.navigator;
   if (m) { if (ios && !solo) { var mf = document.querySelector('link[rel=manifest]'); if (mf) mf.remove(); } else history.replaceState(null, '', '#today'); }
