@@ -60,7 +60,24 @@ function tile(e){
   return m?`<div class="type num" aria-hidden="true"><small>Day</small><b>${m[1]}</b></div>`:`<div class="type" aria-hidden="true"><b>${esc(e.n)}</b></div>`;
 }
 const card=(e,name,sub,w)=>{const [t,n]=rxOf(e,w);const inner=`<div class="thumb">${tile(e)}</div><h4>${esc(name||e.n)}</h4>${rxLine(t,e.goal)}<p>${esc(sub===undefined?n:sub)}${e.easier?`<span class="easy"><b>Easier:</b> ${esc(e.easier)}</span>`:""}${e.sub?`<span class="easy"><b>No rings:</b> ${esc(e.sub)}.</span>`:""}${e.roll&&!tv?'<span class="easy"><b>Tap to see it done</b></span>':""}</p>`;return e.url?`<a class="card" ${ext(e.url)}>${inner}</a>`:`<div class="card"${tv?" data-still":""}>${inner}</div>`};
-const itemCard=i=>{const e=L.x[i[0]];return card({n:(i[3]?i[3]+". ":"")+e.n,img:e.img,url:e.url,rx:i[1],nt:e.how&&i[2]?e.how+" "+i[2].replace(/\.?$/,"."):e.how||i[2]||"",goal:i[4],easier:e.easier,sub:e.sub,roll:i[0]==="roll"})}
+/* ---- One exercise: name and sets on top, video on the left, how it looks on the right, a line of cues below ---- */
+const dot=t=>t?String(t).trim().replace(/[.\s]*$/,"."):"";
+const isCore=e=>/\/c5c97a27\?/.test(e.url||"");
+const cueText=(e,note)=>{const d=e.do||e.how||"";return (d?esc(dot(d)):"")+(e.dont?` <b>${esc(dot(e.dont))}</b>`:"")||esc(dot(note))};
+function exBlock(i,n){
+  const e=L.x[i[0]], lab=i[3]||String(n), core=isCore(e), pic=e.sk&&opt.sketch?opt.sketch(e.sk):"", noVid=!e.url||!/md=/.test(e.url);
+  const day=core&&/Day (\d+)$/.exec(e.n), mv=day&&S.CF?list((S.CF.ex[day[1]-1]||{}).mv).map(m=>m.n):[];
+  const say=core?`<div class="say"><p><b>One follow-along video.</b> ${day?"Open it and move with him. The timer is in the video.":"Watch this once before day 1."}</p>${mv.length?`<p>${esc(mv.join(", "))}.</p>`:e.do?`<p>${esc(dot(e.do))}</p>`:""}</div>`
+    :`<div class="say"><p>${esc(dot(e.do||e.how||i[2]||"Watch the video, then move slowly with it"))}</p>${e.dont?`<p><b>${esc(dot(e.dont))}</b></p>`:""}</div>`;
+  const words=core?"":cueText(e,i[2]);
+  // moves without a coach video put the sketch where the video would be
+  const left=noVid&&pic?`<img src="${esc(pic)}" alt="" width="640" height="360" loading="lazy" decoding="async">`:tile(e);
+  const showPic=pic&&!noVid&&!core;
+  const vid=`<div class="thumb">${left}${noVid?"":'<i class="go" aria-hidden="true"></i>'}</div>`;
+  const data=`data-t="${esc(e.n)}" data-rx="${esc(i[1])}" data-n="${esc((e.do?dot(e.do)+" "+dot(e.dont):e.how||i[2]||"").trim())}"`;
+  const small=[i[2]&&!core&&(e.do||e.how||showPic)?dot(i[2]):"",e.easier&&e.own?"Easier: "+dot(e.easier):"",e.sub?"No rings: "+dot(e.sub):""].filter(Boolean);
+  return `<article class="mv"><h3>${esc(lab)}. ${esc(e.n)}: <span class="rx">${i[4]?"goal ":""}${esc(i[1])}</span></h3><div class="two">${e.url?`<a class="card" ${ext(e.url)} ${data} aria-label="${noVid?"Open":"Play"} ${esc(e.n)}">${vid}</a>`:`<div class="card" ${data}${tv?" data-still":""}>${vid}</div>`}${showPic?`<div class="fig"><img src="${esc(pic)}" alt="How ${esc(e.n)} looks, step by step" width="640" height="360" loading="lazy" decoding="async"></div>`:say}</div>${showPic&&words?`<p class="cue">${words}</p>`:""}${small.length?`<p class="tiny">${esc(small.join(" "))}</p>`:""}</article>`;
+}
 const grid=(cards,cls="ex")=>`<div class="grid ${cls}">${cards}</div>`;
 const secHead=(t,r)=>`<div class="sh"><h2>${esc(t)}</h2>${r||""}</div>`;
 
@@ -69,8 +86,8 @@ function secHTML(s,n){
   let body;
   if(s.k==="ring"){
     const g={};s.i.forEach(i=>{const k=(i[3]||"")[0]||"";(g[k]=g[k]||[]).push(i)});
-    body=Object.entries(g).map(([k,x])=>`${k?`<h3 class="sub">${k}: ${x.length>1?"one set of each, rest 90 seconds, repeat":"rest 90 seconds between sets"}</h3>`:""}${grid(x.map(itemCard).join(""))}`).join("");
-  }else body=grid(s.i.map(itemCard).join(""));
+    let n=0;body=Object.entries(g).map(([k,x])=>`${k?`<p class="sup">${k}: ${x.length>1?"one set of each, rest 90 seconds, repeat":"rest 90 seconds between sets"}</p>`:""}${x.map(i=>exBlock(i,++n)).join("")}`).join("");
+  }else body=s.i.map((i,n)=>exBlock(i,n+1)).join("");
   return `<section class="sec">${secHead(n+". "+s.t,`<span>${s.m} min</span>`)}${s.note?`<p class="snote">${esc(s.note)}</p>`:""}${body}</section>`;
 }
 const slug=t=>t.toLowerCase().replace(/[^a-z]+/g,"-").replace(/^-|-$/g,"");
@@ -156,7 +173,7 @@ function viewPath(){
 function viewExtras(arg){
   const all=L.extra.flatMap(g=>g.x), one=all.find(x=>slug(x.t)===arg);
   let h=`<p class="kicker">After your workout, if you’re up for it</p><h1>${one?esc(one.t):"Extras"}</h1><p class="lead">Your workout comes first. Then pick one of these if something still feels tight. They stay light, so they won’t get in the way of the plan.</p>`;
-  if(one)h+=`<section class="sec">${secHead("Do these in order",`<span>${esc(one.sub)}</span>`)}${grid(one.i.map(itemCard).join(""))}</section>`;
+  if(one)h+=`<section class="sec">${secHead("Do these in order",`<span>${esc(one.sub)}</span>`)}${one.i.map((i,n)=>exBlock(i,n+1)).join("")}</section>`;
   return h+`<section class="sec">${one?secHead("Pick another"):""}${extraChips()}</section>`;
 }
 
@@ -367,7 +384,7 @@ return {
       return;
     }
     e.preventDefault(); var all = cards();
-    list = all.map(function (x) { var h = x.querySelector('h4'), r = x.querySelector('.rx'), n = r && r.nextElementSibling; return { u: x.getAttribute('href'), t: h ? h.textContent : x.title, rx: r ? r.textContent : '', n: n ? n.textContent : '' }; });
+    list = all.map(function (x) { var h = x.querySelector('h4'), r = x.querySelector('.rx'), n = r && r.nextElementSibling; var z = x.dataset; return { u: x.getAttribute('href'), t: z.t || (h ? h.textContent : x.title), rx: z.rx || (r ? r.textContent : ''), n: z.n || (n ? n.textContent : '') }; });
     show(all.indexOf(a));
   });
 
@@ -376,7 +393,7 @@ return {
     $('link').hidden = true; $('top').hidden = false;
     Object.keys(data.S).forEach(function (k) { data.S[k].ex.forEach(function (e) { if (e.url && e.img != null) pics[e.img] = pics[e.img] || e.url; }); });
     Object.keys(data.L.x).forEach(function (k) { var e = data.L.x[k]; if (mid(e.url) && e.img != null) pics[e.img] = pics[e.img] || e.url; });
-    app = MoveWell(window, { data: data, state: { n: st.n, log: st.log }, img: img, save: function (s) { st = { n: s.n, log: s.log, at: Math.max(Date.now(), (st.at || 0) + 1) }; save('state', st); sync(); } });
+    app = MoveWell(window, { data: data, state: { n: st.n, log: st.log }, img: img, sketch: function (k) { return 'art/' + k + '.webp'; }, save: function (s) { st = { n: s.n, log: s.log, at: Math.max(Date.now(), (st.at || 0) + 1) }; save('state', st); sync(); } });
     window.MW = { state: function () { return st; } };
   }
   var day = new Date().toDateString();
