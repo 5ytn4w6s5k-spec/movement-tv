@@ -256,6 +256,8 @@ body.is-playing #player { display: block; }
 .ex2 .t { font-size: 48px; font-weight: 700; line-height: 1.1; margin-top: 8px; }
 .ex2 .notes { margin-top: 22px; font-size: 36px; line-height: 1.35; }
 .ex2 .notes .line { margin-bottom: 10px; }
+.ex2 .notes .dose { font-weight: 800; font-size: 42px; }
+.ex2 .notes .table { display: block; width: 100%; max-width: 760px; border-radius: 14px; margin: 6px 0 14px; }
 .ex2 .notes .none { font-size: 28px; color: var(--muted); }
 .ex2 .done-btn { margin-top: 26px; margin-right: 0; }
 .ex2 .done-btn .check { margin-right: 10px; }

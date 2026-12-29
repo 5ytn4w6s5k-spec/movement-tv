@@ -18,6 +18,10 @@ A Fire TV app for The Movement Skool. It signs in to Skool once, then shows ever
 | Rewind / fast-forward | | Back or ahead 10 seconds |
 | Back | Go back a screen | Back to the exercise list |
 
+## Move Well
+
+The first program on the home screen is a dated morning plan made of lessons from the other programs. It opens on today, with this week and next week below. The repo only holds lesson ids and the schedule; videos and coach's notes load from Skool with your own sign-in. Each day keeps its own checkmarks on the device, and the first time you finish a lesson it's also marked done on Skool.
+
 ## On a laptop (Chrome)
 
 The `chrome-extension/` folder is the same app as a Chrome extension. Each release includes `MovementSkool-Chrome.zip`; see `chrome-extension/README.md` to install it.
