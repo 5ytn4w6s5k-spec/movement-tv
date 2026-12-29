@@ -267,6 +267,11 @@ body.is-playing #player { display: block; }
 .ex2 .done-btn .check { margin-right: 10px; }
 .ex2 .done-btn.on { background: var(--green); color: #FFFFFF; }
 .ex2 .done-btn.is-f { background: var(--focus); color: #FFFFFF; }
+.ex2 .notes .sub { margin-top: 14px; font-size: 30px; color: var(--muted); }
+.parts { display: flex; justify-content: flex-end; margin-top: 14px; }
+.parts .pb { width: 64px; height: 64px; margin-left: 10px; border-radius: 12px; background: var(--track); color: var(--text); font-size: 28px; font-weight: 700; line-height: 64px; text-align: center; }
+.parts .pb.is-f { background: var(--focus); color: #FFFFFF; }
+.day-head .hint { margin-top: 10px; font-size: 22px; }
 /* Move Well: section headings, cards without a video, one finish button */
 .part { margin: 26px 0 26px; padding-top: 6px; }
 .part .pt { font-size: 52px; font-weight: 800; line-height: 1.1; font-variation-settings: 'wdth' 115; }
