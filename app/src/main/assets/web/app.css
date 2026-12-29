@@ -161,6 +161,10 @@ body.is-playing #player { display: block; }
   transition: transform 0.12s ease;
 }
 .tile.wide { width: 544px; }
+.tile.extra { width: 286px; }
+.tile.extra .nm { font-size: 32px; }
+.tile.day .dn { font-size: 64px; line-height: 76px; }
+.grp-l.small { font-size: 32px; line-height: 1.15; white-space: normal; padding-right: 16px; box-sizing: border-box; }
 .tile .dn { font-size: 76px; font-weight: 800; line-height: 1; font-variation-settings: 'wdth' 125; white-space: nowrap; overflow: hidden; }
 .tile .dd { font-size: 30px; font-weight: 400; color: var(--muted); margin-right: 10px; }
 .tile .nm { font-size: 36px; font-weight: 700; line-height: 1.08; height: 78px; overflow: hidden; }
@@ -263,6 +267,17 @@ body.is-playing #player { display: block; }
 .ex2 .done-btn .check { margin-right: 10px; }
 .ex2 .done-btn.on { background: var(--green); color: #FFFFFF; }
 .ex2 .done-btn.is-f { background: var(--focus); color: #FFFFFF; }
+/* Move Well: section headings, cards without a video, one finish button */
+.part { margin: 26px 0 26px; padding-top: 6px; }
+.part .pt { font-size: 52px; font-weight: 800; line-height: 1.1; font-variation-settings: 'wdth' 115; }
+.part .pt span { font-size: 28px; font-weight: 400; color: var(--muted); margin-left: 20px; }
+.pn { font-size: 28px; line-height: 1.35; color: var(--muted); margin-top: 10px; max-width: 1300px; }
+.ex2 .vid.text { background: var(--track); }
+.ex2 .vid.text .tx { position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 32px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 46px; font-weight: 800; line-height: 1.2; }
+.finish { margin: 40px 0 60px; }
+.finish .done-btn { font-size: 40px; margin: 0; }
+.finish .done-btn.on { background: var(--green); color: #FFFFFF; }
+.finish .done-btn.is-f { background: var(--focus); color: #FFFFFF; }
 .ex2.done .k::after { content: ' \2713'; color: var(--green); font-weight: 700; }
 
 /* ---------- player overlay (on top of the video) ---------- */
